@@ -16,6 +16,8 @@ from matplotlib import pyplot as plt
 import matplotlib.patches as mpatches 
 # import matplotlib.colors as pltcolors
 import matplotlib.cm as cm
+import scipy 
+from scipy.stats import ttest_ind
 currentLocation = os.path.dirname(os.path.abspath(__file__))
 # added a section that checks whether code is running on your computer or mine
 if os.path.exists(os.path.join('C:',os.sep,'Users','Rena')):
@@ -141,7 +143,7 @@ def countAllCellsOfCellType(sample, cellType):
     return nOfCellType
 totalNumberOfCells = countAllCellsOfCellType(allSamples['mouse_609882_registered_082725_amygdalar'], "Glut")
 
-# 1. recreate a for Loop for each sample to count Glut cells
+# 1. recreate a for Loop for each sample to count Glut/GABA cells
 # 2. rename x = totalNumberOfCells and append it to a list 
 # 3. Write a code that converts raw numbers to ratio %
 
@@ -156,7 +158,7 @@ for sampleID in foldernames:
     cellsRatio = (totalNumberOfCells/len(sample["cellTypeClassInt"]))* 100
     cellsRatioList.append(cellsRatio)
 
-# raw numbers to ratio with Glut cells
+# raw numbers to ratio with Glut/GABA cells
 
 #cellsRatioList = []
 #len(sample["cellTypeClassInt"])
@@ -188,13 +190,20 @@ cellIdxArray = createCellTypeMask(allSamples['mouse_609882_registered_082725_amy
 
 umapSaveLoc = os.path.join(derivatives, f"{allSamples['mouse_609882_registered_082725_amygdalar']['sampleID']}_umap_embedding.csv")
 reducer = umap.UMAP(random_state=9)
-if os.path.exists(umapSaveLoc):
-    embedding = pd.read_csv(umapSaveLoc)
-    embedding = np.array(embedding, dtype= "float32")
-else: 
-    embedding = reducer.fit_transform(allSamples['mouse_609882_registered_082725_amygdalar']["geneMatrix"][cellIdxArray, :])
-    embeddingdf = pd.DataFrame(embedding)
-    embeddingdf.to_csv(umapSaveLoc, index = False)
+
+# embedding for GABA cells:
+embedding = reducer.fit_transform(allSamples['mouse_609882_registered_082725_amygdalar']["geneMatrix"][cellIdxArray, :])
+embeddingdf = pd.DataFrame(embedding)
+embeddingdf.to_csv(umapSaveLoc, index=False)
+
+# embedding for Glut cells:
+# if os.path.exists(umapSaveLoc):
+#     embedding = pd.read_csv(umapSaveLoc)
+#     embedding = np.array(embedding, dtype= "float32")
+# else: 
+#     embedding = reducer.fit_transform(allSamples['mouse_609882_registered_082725_amygdalar']["geneMatrix"][cellIdxArray, :])
+#     embeddingdf = pd.DataFrame(embedding)
+#     embeddingdf.to_csv(umapSaveLoc, index = False)
 #%% plotting Umap
 
 plt.close("all")
@@ -241,12 +250,12 @@ for i, currentCell in enumerate(uniqueCellIdx):
     handles.append(patch)
     print(handles)
 ax.legend(handles = handles, ncols = 3, fontsize = 7)
-plt.title(f"UMAP of all glutaminergic cells in amygdala of: \n {allSamples['mouse_609882_registered_082725_amygdalar']['sampleID']}, {allSamples['mouse_609882_registered_082725_amygdalar']['age']}, {allSamples['mouse_609882_registered_082725_amygdalar']['sex']} ")
+plt.title(f"UMAP of all GABAergic cells in amygdala of: \n {allSamples['mouse_609882_registered_082725_amygdalar']['sampleID']}, {allSamples['mouse_609882_registered_082725_amygdalar']['age']}, {allSamples['mouse_609882_registered_082725_amygdalar']['sex']} ")
 plt.show()
 plt.savefig(umapFigLoc, dpi = 300, bbox_inches = "tight")
 
 #%% create empty array for all samples then for loop to add gene matrices to the array
-# with each sample identifiy only Glut cells, append only Glut cells of Gene Matrix, use same mask 
+# with each sample identifiy only Glut/GABA cells, append only Glut/GABA cells of Gene Matrix, use same mask 
 #-> cellIdxArray = createCellTypeMask(allSamples['mouse_609882_registered_082725_amygdalar'], "Glut")
 
 allSubIDArray = np.empty(0, dtype = "object")
@@ -269,7 +278,7 @@ del(subSexArray, subIDArray, cellIdxArray)
 # 2. plot male and female, either different colors or two different umaps side by side
 # 3. save umap and save images as pdf
    
-# creating umap for glut cells in all samples
+# creating umap for glut/GABA cells in all samples
 globalUmapCsvLoc = os.path.join(derivatives, "global_Glut_umap_embedding.csv") 
 if os.path.exists(globalUmapCsvLoc):
     embedding = pd.read_csv(globalUmapCsvLoc)
@@ -286,7 +295,7 @@ plt.savefig(globalUmapFigLoc)
 plt.show()
 
 #%%
-# creating one umap with all Glut cells in male and female, using different colors for M and F
+# creating one umap with all Glut/GABA cells in male and female, using different colors for M and F
 maleIdxArray = allSubSexArray == "M"
 femaleIdxArray = allSubSexArray == "F"
 
@@ -303,7 +312,7 @@ plt.savefig(umapMaleFemaleFigLoc)
 plt.show()
 
 #%%
-# creating two umaps side by side of all Glut cells in male and female
+# creating two umaps side by side of all Glut/GABA cells in male and female
 umapMaleFemaleSepFigLoc = os.path.join(derivatives, "male_female_seperated_Glut_umap_figure.pdf")
 plt.close("all")
 fig, ax = plt.subplots(1,2, figsize = [7.2, 7.2])
@@ -353,9 +362,89 @@ for i, z_cord in enumerate(uniqueSampleSlices):
     ax.scatter(sampleEmbedding[sliceIdxArray][:,0], sampleEmbedding[sliceIdxArray][:,1], s = 1, linewidth= 0, label = z_cord, color=colors[i])
 
 plt.title("UMAP of all samples")
+# change title to UMAP of all slices of one sample
 plt.legend(markerscale=3, ncols = 3, fontsize=6)
 #plt.savefig(umapAllSamples)
 plt.show()
+
+#%% create different masks for male and female cells
+
+maleCellMask = allSubSexArray == "M"
+femaleCellMask = allSubSexArray == "F"
+
+print("male Glut cells:", np.sum(maleCellMask))
+print("female Glut cells:", np.sum(femaleCellMask))
+
+# define genes of interest
+
+geneOfInterest = ["Crh", "Tacr3", "Pvalb"]
+geneListArray = np.array(allSamples['mouse_609882_registered_082725_amygdalar']["geneList"])
+
+for gene in geneOfInterest:
+    geneMask = geneListArray == gene
+    print(gene, np.where(geneMask)[0])
+#%%    
+# extract gene expression values for one gene
+# .todense() converts the sparse matrix into a dense matrix
+# np.squeeze() converts the result into a one-dimensional array -> important for t-test
+
+geneMask = geneListArray == "Crh"
+
+maleCrh = np.squeeze(np.array(allSubGeneMatrix[maleCellMask, geneMask]))
+femaleCrh = np.squeeze(np.array(allSubGeneMatrix[femaleCellMask, geneMask]))
+
+# counted all cells expressing Crh -> above 0, having more than one transcript
+print(np.sum(maleCrh > 0))
+print(np.sum(femaleCrh > 0))
+
+print(np.mean(maleCrh[maleCrh > 0]))
+print(np.mean(femaleCrh[femaleCrh > 0]))
+# perform t-test for one gene
+
+result = ttest_ind(maleCrh, femaleCrh, equal_var = False)
+
+print("Crh t-test")
+print("t-value:", result.statistic)
+print("p-value:", result.pvalue)
+
+#%% create a for loop/function to perform t-test on all 3 genes and do log2 correction to account for multiple expression
+def runTtestGeneOfInterest(geneMatrix1, geneMatrix2, geneListArray, gene, log2Norm = True):
+    geneMask = geneListArray == gene
+    geneExpression1 = np.squeeze(np.array(geneMatrix1[ :, geneMask].todense()))
+    geneExpression2 = np.squeeze(np.array(geneMatrix2[ :, geneMask].todense()))
+    logFC = np.log2(np.mean(geneExpression1[geneExpression1 > 0])/ np.mean(geneExpression2[geneExpression2 > 0]))
+    if log2Norm == True:
+        geneExpression1 = np.log2(geneExpression1 + 1)
+        geneExpression2 = np.log2(geneExpression2 + 1)
+    result = ttest_ind(geneExpression1[geneExpression1 > 0], geneExpression2[geneExpression2 > 0], equal_var = False)
+
+    print("\nGene:", gene)
+    print("Male n of cells:", np.sum(geneExpression1 > 0))
+    print("Female n of cells:", np.sum(geneExpression2 > 0))
+    print("Male Mean:", np.mean(geneExpression1[geneExpression1 > 0]))
+    print("Female Mean:", np.mean(geneExpression2[geneExpression2 > 0]))
+    print("logFC:", logFC)
+    print("t-value:", result.statistic)
+    print("p-value:", result.pvalue)
+
+geneOfInterest = ["Crh", "Tacr3", "Pvalb"]
+
+for gene in geneOfInterest:
+    runTtestGeneOfInterest(allSubGeneMatrix[maleCellMask, :], allSubGeneMatrix[femaleCellMask, :], geneListArray, gene)
+   # geneMask = geneListArray == gene
+    # maleExpression = np.squeeze(np.array(allSubGeneMatrix[maleCellMask, geneMask]))
+    # femaleExpression = np.squeeze(np.array(allSubGeneMatrix[femaleCellMask, geneMask]))
+    # result = ttest_ind(maleExpression, femaleExpression, equal_var = False)
+    # print("\nGene:", gene)
+    # print("Male Mean:", np.mean(maleExpression))
+    # print("Female Mean:", np.mean(femaleExpression))
+    # print("t-value:", result.statistic)
+    # print("p-value:", result.pvalue)
+    
+    
+
+    
+    
     
 
 
