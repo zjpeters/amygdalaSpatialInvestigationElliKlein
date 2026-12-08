@@ -443,7 +443,8 @@ for gene in geneOfInterest:
     
 #%% plot information using violin plots
 plt.close('all')
-
+figWidth = 6        # width of figure
+figHeight = 5       # height of figures
 gene = "Crh"
 geneMatrix1 = allSubGeneMatrix[maleCellMask, :]
 geneMatrix2 = allSubGeneMatrix[femaleCellMask, :]
@@ -458,16 +459,17 @@ geneExpression1 = np.squeeze(np.array(geneMatrix1[ :, geneMask].todense()))
 geneExpression1 = geneExpression1[geneExpression1 > 0]
 geneExpression2 = np.squeeze(np.array(geneMatrix2[ :, geneMask].todense()))
 geneExpression2 = geneExpression2[geneExpression2 > 0]
-fig, ax = plt.subplots()
-violinInfo = ax.violinplot([np.log2(geneExpression1 + 1),np.log2(geneExpression2 + 1)], showextrema=True, showmeans=False, linecolor=('black', 0.3))
+fig, ax = plt.subplots(figsize=[figWidth, figHeight])
+violinInfo = ax.violinplot([np.log2(geneExpression1 + 1),np.log2(geneExpression2 + 1)], showextrema=True, showmeans=False, linecolor=('black', 0.3), widths=0.9)
 violinInfo['bodies'][0].set_color(color1Hex)
 violinInfo['bodies'][1].set_color(color2Hex)
 ax.set_xticks([1,2], ['male','female'])
 ax.set_ylabel('Log2 gene count')
+plt.subplots_adjust(wspace=0)
 plt.title(f'Expression of {gene} for male and female mice of age P56')
 plt.show()
     
-
+plt.savefig(os.path.join(derivatives, 'violin_plots.pdf'), dpi=300)
     
     
     
