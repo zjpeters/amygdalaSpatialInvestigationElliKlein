@@ -441,6 +441,31 @@ for gene in geneOfInterest:
     # print("t-value:", result.statistic)
     # print("p-value:", result.pvalue)
     
+#%% plot information using violin plots
+plt.close('all')
+
+gene = "Crh"
+geneMatrix1 = allSubGeneMatrix[maleCellMask, :]
+geneMatrix2 = allSubGeneMatrix[femaleCellMask, :]
+
+color1Hex = '#f3766e'
+color1ScatterHex = '#fe4d34'
+color2Hex = '#1cbdc2'
+color2ScatterHex = '#14a7c2'
+
+geneMask = geneListArray == gene
+geneExpression1 = np.squeeze(np.array(geneMatrix1[ :, geneMask].todense()))
+geneExpression1 = geneExpression1[geneExpression1 > 0]
+geneExpression2 = np.squeeze(np.array(geneMatrix2[ :, geneMask].todense()))
+geneExpression2 = geneExpression2[geneExpression2 > 0]
+fig, ax = plt.subplots()
+violinInfo = ax.violinplot([np.log2(geneExpression1 + 1),np.log2(geneExpression2 + 1)], showextrema=True, showmeans=False, linecolor=('black', 0.3))
+violinInfo['bodies'][0].set_color(color1Hex)
+violinInfo['bodies'][1].set_color(color2Hex)
+ax.set_xticks([1,2], ['male','female'])
+ax.set_ylabel('Log2 gene count')
+plt.title(f'Expression of {gene} for male and female mice of age P56')
+plt.show()
     
 
     
