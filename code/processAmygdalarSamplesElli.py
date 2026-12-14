@@ -189,6 +189,7 @@ cellIdxArray = createCellTypeMask(allSamples['mouse_609882_registered_082725_amy
 #%% set up umap and save it
 
 umapSaveLoc = os.path.join(derivatives, f"{allSamples['mouse_609882_registered_082725_amygdalar']['sampleID']}_umap_embedding.csv")
+if os.path.exists(umapSaveLoc)
 reducer = umap.UMAP(random_state=9)
 
 # embedding for GABA cells:
